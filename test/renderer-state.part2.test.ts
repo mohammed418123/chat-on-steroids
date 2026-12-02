@@ -196,7 +196,7 @@ it('shows the current host Desktop tools without rebuilding permission controls 
   const control = doc.querySelector<HTMLInputElement>('[data-cap="control"]')!;
   const windowsNames = [...BROWSER_READ_TOOLS, 'list_windows', 'get_window', 'list_apps', 'get_window_state', ...BROWSER_WRITE_TOOLS,
     'launch_app', 'click', 'press_key', 'type_text', 'scroll', 'set_value', 'drag',
-    'perform_secondary_action', 'activate_window', 'read_clipboard', 'write_clipboard', 'exec'];
+    'perform_secondary_action', 'activate_window', 'read_clipboard', 'write_clipboard', 'observe', 'computer', 'exec'];
   expect(names()).toEqual(windowsNames);
   mounted.push({ ...mounted.state, platform: { family: 'macos', name: 'macOS', desktopAutomation: true } });
   expect(names()).toEqual([...BROWSER_READ_TOOLS, 'observe', ...BROWSER_WRITE_TOOLS, 'computer', 'exec']);
@@ -206,11 +206,10 @@ it('shows the current host Desktop tools without rebuilding permission controls 
   expect(mounted.calls).toHaveLength(0);
 });
 
-it('offers whole-screen privacy only where a screenshot can show the whole screen (macOS)', async () => {
+it('offers active-window-only screenshot privacy on Windows and macOS, but not Linux', async () => {
   const mounted = await mountChat({ platform: { family: 'windows', name: 'Windows', desktopAutomation: true } });
   const row = mounted.window.document.getElementById('privacyScreenshotsSetting')!;
-  // Windows captures one window already; the switch would change nothing there.
-  expect(row.hidden).toBe(true);
+  expect(row.hidden).toBe(false);
   mounted.push({ ...mounted.state, platform: { family: 'macos', name: 'macOS', desktopAutomation: true } });
   expect(row.hidden).toBe(false);
   mounted.push({ ...mounted.state, platform: { family: 'linux', name: 'Linux', desktopAutomation: false } });

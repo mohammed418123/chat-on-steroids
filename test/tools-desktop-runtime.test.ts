@@ -49,11 +49,11 @@ function caps(over: Partial<Capabilities>): Capabilities {
   };
 }
 
-function desktopSurface(over: Partial<Capabilities> = {}) {
+function desktopSurface(over: Partial<Capabilities> = {}, privacyScreenshots = false) {
   const registered = new Map<string, { config: any; handler: (input: any) => Promise<any> }>();
   const liveCaps = caps({ screen: true, ...over });
   registerDesktopTools({
-    ctx: { privacyScreenshots: false },
+    ctx: { privacyScreenshots },
     caps: liveCaps,
     exposedCaps: liveCaps,
     sessionToolsLive: false,
@@ -199,6 +199,24 @@ describe('Desktop observe runtime contract', () => {
       observe.handler({ what: 'window', window: 9, max_elements: 100 })
     ).rejects.toThrow(/DESKTOP_RESULT_TOO_LARGE.*smaller max_width or max_elements/);
   });
+  it('honors active-window-only privacy when a full-desktop observation is requested', async () => {
+    const virtualDesktop = { x: -1920, y: 0, width: 3840, height: 1080 };
+    const active = { id: 41, title: 'Inventory', process: 'erp', x: -1920, y: 0, width: 1920, height: 1080, state: 'foreground' };
+    desktop.listWindows.mockResolvedValueOnce({ windows: [active], screen: virtualDesktop });
+    desktop.activeWindow.mockResolvedValueOnce({ window: active, screen: virtualDesktop });
+    desktop.screenshot.mockResolvedValueOnce({
+      data: 'png', frameId: 24, width: 640, height: 360,
+      region: { x: -1920, y: 0, width: 1920, height: 1080 }, scale: 1 / 3,
+      focused: true, captureMode: 'window', windowId: 41
+    });
+    const observe = desktopSurface({}, true).get('observe')!;
+    const result = await observe.handler({ what: 'desktop' });
+    expect(desktop.activeWindow).toHaveBeenCalledOnce();
+    expect(desktop.screenshot).toHaveBeenCalledWith(expect.objectContaining({ id: 41 }));
+    expect(result.content[0].text).toContain('active-window-only privacy setting');
+    expect(result.content.some((item: { type?: string }) => item.type === 'image')).toBe(true);
+  });
+
   it('captures the full virtual desktop across monitors and returns a frame for coordinate input', async () => {
     const virtualDesktop = { x: -1920, y: 0, width: 3840, height: 1080 };
     desktop.listWindows.mockResolvedValueOnce({

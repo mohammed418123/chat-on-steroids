@@ -2023,9 +2023,10 @@ function apply(next: AppState): void {
     config.ui.secretsShield !== false,
     previousState ? previousState.config.ui.secretsShield !== false : undefined
   );
-  // Only macOS screenshots can show the whole screen; on Windows every capture is one window
-  // already, so the switch would change nothing there.
-  $('privacyScreenshotsSetting').hidden = !(next.platform?.desktopAutomation ?? true) || next.platform?.family !== 'macos';
+  // Windows and macOS can capture the whole desktop. Keep this privacy control visible on both;
+  // Linux's current native desktop surface does not expose whole-screen capture.
+  $('privacyScreenshotsSetting').hidden = !(next.platform?.desktopAutomation === true &&
+    (next.platform?.family === 'windows' || next.platform?.family === 'macos'));
   if (next.platform?.family === 'macos') {
     ui($('backgroundRunningCopy'), 'textContent', () => t("Leave it running while you use its plugins in ChatGPT. It stays available from the menu bar and Dock when you close the window."));
     ui($('minimizeToTrayCopy'), 'textContent', () => t("Hide the window to the menu bar when closed"));

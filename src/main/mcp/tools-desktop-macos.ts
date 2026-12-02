@@ -187,7 +187,7 @@ export function registerMacOSDesktopTools(reg: SurfaceRegistrar): void {
         title: 'Look at the desktop',
         description:
           'Look at the desktop without touching it. With no arguments, returns the foreground window, its picture and snapshot-scoped UI controls. ' +
-          'what=desktop captures the full virtual desktop across all displays; what=windows lists windows; what=window inspects one; what=ui returns controls; wait_for waits for a title. ' +
+          'what=desktop captures the full virtual desktop across all displays unless active-window-only privacy is enabled; what=windows lists windows; what=window inspects one; what=ui returns controls; wait_for waits for a title. ' +
           'Pass refs to computer click_ref/set_value and screenshot frameId with pixel coordinates. ' +
           'Window capture never focuses; a labeled visible-screen fallback may be occluded.',
         inputSchema: z
@@ -273,6 +273,19 @@ export function registerMacOSDesktopTools(reg: SurfaceRegistrar): void {
             else lines.push(...shown.map(w => `${w.id}  ${w.process}  ${w.x},${w.y}  ${w.width}x${w.height}  ${w.state}  ${w.title}`));
             if (shown.length < matching.length) lines.push(`… showing ${shown.length} of ${matching.length} matching windows; narrow match or raise max_elements`);
             if (input.screenshot !== false) {
+              if (ctx.privacyScreenshots) {
+                const { window: active } = await activeWindow();
+                if (!active) {
+                  lines.push('screenshot: omitted — active-window-only privacy is enabled and no foreground window is available');
+                  logInfo(`tool observe desktop (${shown.length}/${matching.length} windows, privacy-limited; no foreground window)`);
+                  return ok(prefix(waited, lines.join('\n')));
+                }
+                const shot = await screenshot({ id: active.id, ...(input.max_width === undefined ? {} : { maxWidth: input.max_width }) });
+                lines.push(`screenshot scope: active window ${active.id} (${active.title}) — active-window-only privacy setting`);
+                lines.push(`frame: ${shot.frameId}  ${shot.width}x${shot.height} — pass frameId ${shot.frameId} with coordinates from this active-window image`);
+                logInfo(`tool observe desktop (${shown.length}/${matching.length} windows, active-window privacy)`);
+                return desktopImageResult(prefix(waited, lines.join('\n')), shot.data);
+              }
               const shot = await screenshot({ full: true, ...(input.max_width === undefined ? {} : { maxWidth: input.max_width }) });
               lines.push(`frame: ${shot.frameId}  ${shot.width}x${shot.height} — pass frameId ${shot.frameId} with coordinates from this full-desktop image`);
               logInfo(`tool observe desktop (${shown.length}/${matching.length} windows, all displays)`);
