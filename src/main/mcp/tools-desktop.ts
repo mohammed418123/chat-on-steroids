@@ -16,6 +16,6 @@ export function registerDesktopTools(reg: SurfaceRegistrar): void {
     // Windows keeps its Window2 app/window API and also exposes the shared full-desktop
     // observe/computer tools. Both use the same native execution owner and permissions.
     if (process.platform === 'win32') registerWindowsDesktopTools(desktop);
-    registerMacOSDesktopTools(desktop);
+    registerMacOSDesktopTools(desktop, { dedicatedClipboardTools: process.platform === 'win32' });
   }
 }

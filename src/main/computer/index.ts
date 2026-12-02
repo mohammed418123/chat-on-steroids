@@ -948,9 +948,10 @@ function frameById(id: number | undefined): Frame | null {
   return qualifiedFrame(id === undefined ? null : (frames.get(id) ?? null));
 }
 
-export async function listWindows(): Promise<{ windows: WindowInfo[]; screen: Rect }> {
+export async function listWindows(): Promise<{ windows: WindowInfo[]; screen: Rect; displays?: Rect[] }> {
   const reply = await runHelper({ op: 'windows' });
-  return { windows: (reply['windows'] as WindowInfo[]) ?? [], screen: reply['screen'] as Rect };
+  return { windows: (reply['windows'] as WindowInfo[]) ?? [], screen: reply['screen'] as Rect,
+    ...(Array.isArray(reply['displays']) ? { displays: reply['displays'] as Rect[] } : {}) };
 }
 
 /** Installed app identities come from the Windows Shell, never model-supplied paths. */
@@ -1288,8 +1289,8 @@ async function screenshotFromReply(
   )
     ? (rawDisplays as Rect[]).map((value) => ({ ...value }))
     : null;
-  if (process.platform === 'darwin' && frameWindow === null && !displayTopology) {
-    throw new ComputerError('The macOS desktop helper returned a screen frame without exact display topology.');
+  if ((process.platform === 'darwin' || process.platform === 'win32') && frameWindow === null && !displayTopology) {
+    throw new ComputerError('The desktop helper returned a screen frame without exact display topology.');
   }
   const frame: Frame = {
     id: nextFrameId++,

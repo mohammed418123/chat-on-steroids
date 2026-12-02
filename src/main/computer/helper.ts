@@ -74,6 +74,8 @@ public static class Clf {
   [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
   [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr lp);
+  delegate bool MonitorEnumProc(IntPtr monitor, IntPtr dc, ref RECT rect, IntPtr data);
+  [DllImport("user32.dll", SetLastError = true)] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonitorEnumProc callback, IntPtr data);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)]
   static extern int GetWindowTextW(IntPtr h, StringBuilder s, int max);
   [DllImport("user32.dll")] static extern int GetWindowTextLengthW(IntPtr h);
@@ -315,6 +317,20 @@ public static class Clf {
   /** Virtual desktop rect, then the primary monitor's size. */
   public static string Screen() {
     return VX + "," + VY + "," + VW + "," + VH + "," + GetSystemMetrics(0) + "," + GetSystemMetrics(1);
+  }
+
+  // Enumerate current physical monitor rectangles, not a cached virtual bounding box.
+  public static string[] Displays() {
+    List<string> displays = new List<string>();
+    MonitorEnumProc callback = delegate(IntPtr monitor, IntPtr dc, ref RECT r, IntPtr data) {
+      if (r.Right > r.Left && r.Bottom > r.Top)
+        displays.Add(r.Left + "," + r.Top + "," + (r.Right - r.Left) + "," + (r.Bottom - r.Top));
+      return true;
+    };
+    if (!EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, callback, IntPtr.Zero) || displays.Count == 0)
+      throw new InvalidOperationException("DISPLAY_TOPOLOGY_UNAVAILABLE: cannot enumerate active monitors");
+    displays.Sort(StringComparer.Ordinal);
+    return displays.ToArray();
   }
 
   public static string Rect(long handle) {
@@ -576,6 +592,17 @@ function Get-ScreenRect {
     virtual = @{ x = [int]$s[0]; y = [int]$s[1]; width = [int]$s[2]; height = [int]$s[3] }
     primary = @{ x = 0; y = 0; width = [int]$s[4]; height = [int]$s[5] }
   }
+}
+
+function Get-DisplayRows {
+  foreach ($row in [Clf]::Displays()) {
+    $r = $row -split ','
+    @{ x = [int]$r[0]; y = [int]$r[1]; width = [int]$r[2]; height = [int]$r[3] }
+  }
+}
+
+function Get-DisplaySignature($displays) {
+  return (@($displays | ForEach-Object { "$($_.x),$($_.y),$($_.width),$($_.height)" } | Sort-Object) -join ';')
 }
 
 function Try-Focus([int64]$id) {
@@ -1005,6 +1032,8 @@ function Capture-Target($request, [Nullable[int64]]$forcedWindow) {
   $screen = Get-ScreenRect
   $id = if ($null -ne $forcedWindow) { [int64]$forcedWindow } elseif ($request.id) { [int64]$request.id } else { $null }
   $mode = 'screen'
+  $displays = @()
+  if ($null -eq $id) { $displays = @(Get-DisplayRows) }
   $focused = $null
   $windowGeometry = $null
   if ($request.region) {
@@ -1055,7 +1084,11 @@ function Capture-Target($request, [Nullable[int64]]$forcedWindow) {
   if ($null -eq $out) {
     $out = [Clf]::Capture($x, $y, $w, $h, $maxW, [string]$request.file) -split ','
   }
+  if ($mode -eq 'screen' -and (Get-DisplaySignature $displays) -cne (Get-DisplaySignature @(Get-DisplayRows))) {
+    throw 'STALE_FRAME: monitor layout changed during screen capture'
+  }
   return @{
+    displays = $displays
     region = @{ x = $x; y = $y; width = $w; height = $h }
     image = @{ width = [int]$out[0]; height = [int]$out[1] }
     screen = $screen.virtual
@@ -1106,6 +1139,9 @@ function Assert-CoordinateFrame($frame) {
     }
     return
   }
+  if (-not $frame.displays -or (Get-DisplaySignature $frame.displays) -cne (Get-DisplaySignature @(Get-DisplayRows))) {
+    throw "STALE_FRAME: monitor layout changed after frame $($frame.id); take a new screenshot"
+  }
   $screen = Get-ScreenRect
   $right = [int]$region.x + [int]$region.width
   $bottom = [int]$region.y + [int]$region.height
@@ -1138,6 +1174,7 @@ function Handle-Request($request) {
       $screen = Get-ScreenRect
       $result.windows = @(Get-WindowRows)
       $result.screen = $screen.virtual
+      $result.displays = @(Get-DisplayRows)
     }
     'apps' {
       $apps = Get-WindowsApps $request

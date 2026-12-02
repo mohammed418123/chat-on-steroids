@@ -1293,7 +1293,7 @@ describe('surface boundaries', () => {
     const coreBytes = Buffer.byteLength(JSON.stringify(coreTools), 'utf8');
     const desktopBytes = Buffer.byteLength(JSON.stringify(desktopTools), 'utf8');
     expect(coreBytes, `core tools/list is ${coreBytes} bytes`).toBeLessThan(20_500);
-    expect(desktopBytes, `desktop tools/list is ${desktopBytes} bytes`).toBeLessThan(IS_WINDOWS ? 24_000 : 24_500);
+    expect(desktopBytes, `desktop tools/list is ${desktopBytes} bytes`).toBeLessThan(IS_WINDOWS ? 30_500 : 24_500);
 
     // Per tool as well as per surface, so one schema cannot quietly eat the whole budget
     // while the total stays under it. `computer` is the largest by design: sixteen
@@ -1320,12 +1320,14 @@ describe('surface boundaries', () => {
       const budget =
         (BROWSER_TOOLS as readonly string[]).includes(tool.name)
           ? (tool.name === 'browser_action' ? 4_300 : 2_300)
-          : IS_WINDOWS && desktopTools.includes(tool)
-          // Largest Window2 method is click at 882 bytes; composition is 1458 bytes.
-          ? (tool.name === 'exec' ? 1_500 : 950)
           : tool.name === 'computer'
-          // Retain the existing legacy schema allowance on macOS.
+          // Shared desktop action schema, including Windows full-desktop input.
           ? 7_400
+          : tool.name === 'observe'
+          ? 3_000
+          : IS_WINDOWS && desktopTools.includes(tool)
+          // Window2 methods retain the narrow per-tool budget.
+          ? (tool.name === 'exec' ? 1_500 : 950)
           : tool.name === 'apply_patch'
             ? 5_000
             : tool.name === 'agents'

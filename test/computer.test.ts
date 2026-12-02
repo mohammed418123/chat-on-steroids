@@ -77,6 +77,8 @@ describe.runIf(IS_WINDOWS)('desktop helper', () => {
     expect(first.screen.height).toBeGreaterThan(0);
     expect(Array.isArray(first.windows)).toBe(true);
     expect(second.screen.width).toBe(first.screen.width);
+    expect(first.displays?.length).toBeGreaterThan(0);
+    expect(second.displays).toEqual(first.displays);
   });
 
   it('captures the full virtual desktop when full capture is requested', async () => {

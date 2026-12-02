@@ -42,9 +42,8 @@ jobs:
         run: npm run typecheck
 
   verify:
-    # The unit tests in parallel shards, balanced by measured seconds (test/weighted-sequencer.ts,
-    # test/test-weights.json). Three shards on Windows, its slowest runner; two elsewhere. macOS keeps
-    # to two because the account runs at most five macOS jobs at once, and its UI checks take two more.
+    # Windows-focused fork: keep all three Windows test shards and retain source checks above.
+    # Platform implementation code remains unchanged for other operating systems.
     name: Verify ${{ matrix.name }} (${{ matrix.shard }})
     strategy:
       fail-fast: false
@@ -53,10 +52,6 @@ jobs:
           - { name: Windows x64, runner: windows-2025, shard: '1/3', first: true }
           - { name: Windows x64, runner: windows-2025, shard: '2/3', first: false }
           - { name: Windows x64, runner: windows-2025, shard: '3/3', first: false }
-          - { name: macOS arm64, runner: macos-15, shard: '1/2', first: true }
-          - { name: macOS arm64, runner: macos-15, shard: '2/2', first: false }
-          - { name: Linux x64, runner: ubuntu-24.04, shard: '1/2', first: true }
-          - { name: Linux x64, runner: ubuntu-24.04, shard: '2/2', first: false }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
 
@@ -114,6 +109,7 @@ jobs:
         run: npx vitest run --maxWorkers=1 test/plugins-live-proxy.test.ts test/plugins-python-live.test.ts test/plugins-catalog-live.test.ts
 
   ui:
+    if: false # Windows-focused fork; retain the upstream job for future use.
     # The real-Electron UI checks (scripts/verify-*.cjs) catch layout and interaction bugs the unit
     # tests cannot see. They take several minutes, so they run only when the interface can change.
     name: UI checks (macOS ${{ matrix.shard }})

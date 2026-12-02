@@ -175,7 +175,7 @@ const verificationArg = z
   })
   .strict();
 
-export function registerMacOSDesktopTools(reg: SurfaceRegistrar): void {
+export function registerMacOSDesktopTools(reg: SurfaceRegistrar, options: { dedicatedClipboardTools?: boolean } = {}): void {
   const { ctx, caps, exposedCaps } = reg;
 
   // ---------------------------------------------------------------- observe
@@ -227,7 +227,7 @@ export function registerMacOSDesktopTools(reg: SurfaceRegistrar): void {
               ctx.addIssue({ code: 'custom', path: ['window'], message: `window is not used with what=${what}` });
             }
             if (input.match !== undefined && what !== 'windows' && what !== 'ui' && what !== 'desktop') {
-              ctx.addIssue({ code: 'custom', path: ['match'], message: 'match is only used with what=windows or what=ui' });
+              ctx.addIssue({ code: 'custom', path: ['match'], message: 'match is only used with what=desktop, what=windows or what=ui' });
             }
             if ((what === 'windows' || what === 'ui') && input.screenshot === true) {
               ctx.addIssue({ code: 'custom', path: ['screenshot'], message: `screenshot=true is not used with what=${what}` });
@@ -260,7 +260,7 @@ export function registerMacOSDesktopTools(reg: SurfaceRegistrar): void {
           const what = input.wait_for ? (input.what ?? 'window') : (input.what ?? 'active');
 
           if (what === 'desktop') {
-            const { windows, screen } = await listWindows();
+            const { windows, screen, displays } = await listWindows();
             const needle = input.match?.toLowerCase() ?? null;
             const matching = needle
               ? windows.filter(w => w.title.toLowerCase().includes(needle) || w.process.toLowerCase().includes(needle))
@@ -269,6 +269,7 @@ export function registerMacOSDesktopTools(reg: SurfaceRegistrar): void {
             const shown = matching.slice(0, limit);
             noteCount(shown.length);
             const lines = [`Desktop (all displays) ${screen.width}x${screen.height}`, `windows: ${shown.length}/${matching.length} shown`];
+            if (displays?.length) lines.push(...displays.map((d, i) => `display ${i + 1}: ${d.x},${d.y} ${d.width}x${d.height}`));
             if (shown.length === 0) lines.push(needle ? `No visible windows match ${JSON.stringify(input.match)}.` : 'No visible application windows.');
             else lines.push(...shown.map(w => `${w.id}  ${w.process}  ${w.x},${w.y}  ${w.width}x${w.height}  ${w.state}  ${w.title}`));
             if (shown.length < matching.length) lines.push(`… showing ${shown.length} of ${matching.length} matching windows; narrow match or raise max_elements`);
@@ -419,7 +420,7 @@ export function registerMacOSDesktopTools(reg: SurfaceRegistrar): void {
 
   // Clipboard access lives here too, so a user who granted only the clipboard still gets
   // it. The individual actions are checked against their own permission when they run.
-  if (exposedCaps.control || (process.platform !== 'win32' && (exposedCaps.clipboardRead || exposedCaps.clipboardWrite))) {
+  if (exposedCaps.control || (!options.dedicatedClipboardTools && (exposedCaps.clipboardRead || exposedCaps.clipboardWrite))) {
     reg.register(
       'computer',
       toolDeclaration('computer', () => ({
