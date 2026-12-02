@@ -1211,6 +1211,24 @@ describe('the reply', () => {
       expect(requests).toBe(1);
     });
 
+    it('does not mark an ordinary Goal complete while its recorded plan has unfinished work', async () => {
+      const config = (await import('../src/main/config.js')).getConfig();
+      await saveConfig({ ...config, ui: { ...config.ui, finishHoldOnStop: false } });
+      const id = 'c-stop-open-plan';
+      const sessionId = await seed(id);
+      const { updateSessionPlan } = await import('../src/main/session/store.js');
+      expect(await updateSessionPlan(sessionId, id, {
+        plan: [{ step: 'Verify the importer', status: 'pending' }]
+      }, 1_050)).toBe(true);
+      await goal.acceptGoalReplyNow({ conversationId: id, sessionId, replyId: `assistant-${id}`, turnId: 'g-stop', eventSeq: 3, blocked: false });
+      globalThis.fetch = (async () => decision('stop')) as never;
+      goal.startGoalDraft({ sessionId, conversationId: id, turnId: 'g-stop' });
+      const view = await settled(id);
+      expect(view).toMatchObject({ stage: 'failed', error: 'goal_helper_stop_unverified', reply: '', retryable: false });
+      expect(goal.goalPendingReplyFor(id)).toMatchObject({ turnId: 'g-stop' });
+      expect(await unverified(sessionId)).toHaveLength(1);
+    });
+
     it('marks a helper stop as unverified, keeps the reply pending, and records it once', async () => {
       const { sessionId, view, requests } = await stopOnce('c-stop-optin', true);
       expect(view).toMatchObject({ stage: 'failed', error: 'goal_helper_stop_unverified', reply: '', retryable: false });
