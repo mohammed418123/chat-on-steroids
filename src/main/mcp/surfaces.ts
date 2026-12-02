@@ -189,7 +189,7 @@ export function desktopToolNames(caps: Capabilities, platform: NodeJS.Platform =
     ...(caps.clipboardRead ? ['read_clipboard'] : []),
     ...(caps.clipboardWrite ? ['write_clipboard'] : []),
     ...(caps.screen ? ['observe'] : []),
-    ...(caps.control || caps.clipboardRead || caps.clipboardWrite ? ['computer'] : [])
+    ...(caps.control ? ['computer'] : [])
   ];
 }
 

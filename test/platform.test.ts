@@ -98,8 +98,8 @@ describe('cross-platform product surface', () => {
     expect(controlTools).toContain('computer');
     expect(controlTools).toContain('click');
     expect(controlTools).not.toContain('observe');
-    expect(capabilityTools('clipboardRead', 'windows')).toEqual(['read_clipboard', 'computer']);
-    expect(capabilityTools('clipboardWrite', 'windows')).toEqual(['write_clipboard', 'computer']);
+    expect(capabilityTools('clipboardRead', 'windows')).toEqual(['read_clipboard']);
+    expect(capabilityTools('clipboardWrite', 'windows')).toEqual(['write_clipboard']);
     expect(capabilityTools('control', 'linux')).not.toContain('computer');
   });
 

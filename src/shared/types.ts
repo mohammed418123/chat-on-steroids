@@ -1035,8 +1035,8 @@ export function capabilityTools(capability: Capability, platform?: PlatformFamil
   switch (capability) {
     case 'screen': return [...browser, ...WINDOWS_COMPUTER_READ_METHODS, 'observe'];
     case 'control': return [...browser, ...WINDOWS_COMPUTER_INPUT_METHODS, 'computer'];
-    case 'clipboardRead': return ['read_clipboard', 'computer'];
-    case 'clipboardWrite': return ['write_clipboard', 'computer'];
+    case 'clipboardRead': return ['read_clipboard'];
+    case 'clipboardWrite': return ['write_clipboard'];
     default: return [];
   }
 }
