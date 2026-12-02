@@ -2274,7 +2274,15 @@ async function run(draft: GoalDraft): Promise<void> {
         logWarn(`goal: the loop would not write a message in ${draft.conversationId} with ${draft.model}`);
         return settle(draft, 'failed', 'loop_stop_refused');
       }
-      if (getConfig().ui.finishHoldOnStop === true) {
+      // A helper's completion claim cannot override a live unfinished plan or a
+      // user-owned step. Re-read after the async decision, rather than trusting the
+      // prompt snapshot. Keep the existing unverified-stop hold and cancellation guard.
+      const openCompletionWork = [
+        ...await goalPlanContext(draft.sessionId),
+        ...await goalUserRequestsContext(draft.sessionId)
+      ];
+      if (draft.acknowledged || drafts.get(draft.conversationId) !== draft) return;
+      if (getConfig().ui.finishHoldOnStop === true || openCompletionWork.length > 0) {
         const { recordProgress } = await import('./session/recorder.js');
         const sourceTurn = await goalReplySourceTurn(draft.sessionId, draft.turnId);
         if (draft.acknowledged || drafts.get(draft.conversationId) !== draft) return;
