@@ -79,6 +79,25 @@ describe.runIf(IS_WINDOWS)('desktop helper', () => {
     expect(second.screen.width).toBe(first.screen.width);
   });
 
+  it('captures the full virtual desktop when full capture is requested', async () => {
+    const { screen } = await listWindows();
+    const shot = await screenshot({ full: true, maxWidth: 640 });
+    expect(shot.captureMode).toBe('screen');
+    expect(shot.region).toEqual(screen);
+    expect(shot.width).toBeGreaterThan(0);
+    expect(shot.height).toBeGreaterThan(0);
+  });
+
+  it('lets active-window-only privacy override an explicit full-desktop capture', async () => {
+    expect(await focusWindow(fixtureWindows[0]!)).toBe(true);
+    const result = await actAndCapture([{ type: 'wait', ms: 0 }], {
+      capture: { full: true, maxWidth: 320, preferActiveWindow: true }
+    });
+    expect(result.screenshot).not.toBeNull();
+    expect(result.screenshot!.captureMode).toBe('window');
+    expect(result.screenshot!.windowId).toBe(fixtureWindows[0]);
+  });
+
   it('reports the active window without a screenshot', async () => {
     const result = await activeWindow();
     expect(result.screen.width).toBeGreaterThan(0);

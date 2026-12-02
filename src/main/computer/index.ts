@@ -1505,8 +1505,15 @@ export async function actAndCapture(
       const { preferActiveWindow, ...capture } = opts.capture;
       // Resolve under the action lock. An explicit input target also owns its default result
       // capture, even if the completed action opened a different foreground window.
-      if (capture.window === undefined && capture.full !== true && capture.crop === undefined) {
-        capture.window = opts.window ?? (preferActiveWindow ? (await activeWindow()).window?.id : undefined);
+      if (preferActiveWindow) {
+        const active = (await activeWindow()).window;
+        if (!active) {
+          throw new ComputerError('ACTIVE_WINDOW_REQUIRED: active-window-only screenshot privacy is enabled, but no foreground window is available.');
+        }
+        capture.window = active.id;
+        delete capture.full;
+      } else if (capture.window === undefined && capture.full !== true && capture.crop === undefined) {
+        capture.window = opts.window;
       }
       return { ...result, screenshot: await screenshotLocked(capture, before), verification };
     } catch (err) {
