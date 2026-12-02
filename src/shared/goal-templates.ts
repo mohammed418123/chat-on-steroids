@@ -1,5 +1,5 @@
 /** Offline Goal protocol. Only an exact last line is actionable; missing markers pause. */
-export const GOAL_MARKER_INSTRUCTION = '\n\nFor this Goal session only: at the end of each final reply, write exactly one separate last line: [[COS_GOAL:COMPLETE]] if the entire requested task is finished, or [[COS_GOAL:CONTINUE]] if requested work remains. Do not claim completion for partial work. If user input is required, explain it and omit both markers.';
+export const GOAL_MARKER_INSTRUCTION = '\n\nFor this Goal session only: at the end of each final reply, write exactly one separate last line: [[COS_GOAL:COMPLETE]] if the entire requested task is finished, or [[COS_GOAL:CONTINUE]] if requested work remains. Compare the result with the original acceptance criteria and actual verification results. Continue only with a concrete authorized unfinished step; preserve a checkpoint and avoid replaying uncertain actions. Do not claim completion for partial or unverified work. If user input, permission, or approval is required, or no authorized progress is possible, explain it and omit both markers.';
 export const GOAL_CONTINUATIONS: readonly string[] = [
   "Keep going until the requested work is finished. Stay within what I asked for.",
   "Keep going until the requested work is finished. Use the context already in this conversation.",

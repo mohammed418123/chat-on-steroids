@@ -20,6 +20,21 @@ function skill(id: string, name: string, description: string, body: string): Rec
 }
 
 export const RECOMMENDED_SKILLS: readonly RecommendedSkill[] = [
+  skill('verified-goal-workflow', 'Verified goal workflow',
+    'Superpowers-inspired planning, test-first development, diagnosis, checkpoints and evidence-based review for multi-step tasks.',
+    `
+# Verified goal workflow
+
+Apply this method to the requested goal, using the app's existing plan, session history and authorized tools.
+
+1. Define success, constraints, scope and acceptance criteria; inspect the current state before changing it.
+2. Divide the work into testable steps. Record completed changes, evidence, blockers and the next step in the project plan or checkpoint. Resume from current evidence, not memory alone.
+3. For bugs, reproduce the issue, locate the cause and test a hypothesis. For behavioral changes, write a meaningful regression test, observe failure, implement a minimal fix, then verify it passes.
+4. Work through authorized steps without waiting for routine instructions. Use independent review where available and appropriate. Keep related work coherent and avoid unnecessary features.
+5. Compare the actual outcome against the acceptance criteria and report test results, unresolved gaps, and decisions. Do not claim completion without evidence.
+
+Existing permissions and approval requirements apply unchanged. Stop on cancellation, a required user-only decision, or completion. If an operation may already have taken effect, inspect before retrying. The workflow does not grant new tools, authorize additional targets, or change the Goal/Loop delivery controls.
+`),
   skill('code-review', 'Code review',
     'Review a change for correctness, safety and clarity before it is merged, and report only findings that matter.',
     `

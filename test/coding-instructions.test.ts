@@ -53,3 +53,10 @@ it('uses the saved parts in what each new chat is told, and a damaged value fall
     expect(loaded.ui.chatWritingStyle).toBeUndefined();
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
 });
+
+// The built-in workflow travels with Core instructions, including custom chat styles.
+it('provides the evidence-led goal workflow without altering the permission contract', () => {
+  for (const text of [CODING_INSTRUCTIONS, codingInstructions({ personality: '', writingStyle: '' })]) {
+    for (const required of ["# Verified goal workflow","acceptance criteria","checkpoint","root cause","failing regression test","actual verification results","permission or approval","uncertain side effect","stop when the user cancels"]) expect(text).toContain(required);
+  }
+});

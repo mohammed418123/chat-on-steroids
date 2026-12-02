@@ -38,3 +38,11 @@ it('installs every recommended skill with its exact name and description (#561)'
     expect(installed.get(recommended.id)).toMatchObject({ name: recommended.name, description: recommended.description });
   }
 });
+
+it('offers the Superpowers-inspired workflow as a normal removable skill, without auto-installing it', async () => {
+  const entry = (await listRecommendedSkills()).find(skill => skill.id === 'verified-goal-workflow');
+  expect(entry?.installed).toBe(false);
+  expect(entry?.name).toBe('Verified goal workflow');
+  const installed = await installRecommendedSkill('verified-goal-workflow');
+  expect(installed).toEqual([expect.objectContaining({ id: 'verified-goal-workflow' })]);
+});
