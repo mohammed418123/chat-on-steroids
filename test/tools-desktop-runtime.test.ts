@@ -199,4 +199,45 @@ describe('Desktop observe runtime contract', () => {
       observe.handler({ what: 'window', window: 9, max_elements: 100 })
     ).rejects.toThrow(/DESKTOP_RESULT_TOO_LARGE.*smaller max_width or max_elements/);
   });
+  it('captures the full virtual desktop across monitors and returns a frame for coordinate input', async () => {
+    const virtualDesktop = { x: -1920, y: 0, width: 3840, height: 1080 };
+    desktop.listWindows.mockResolvedValueOnce({
+      windows: [
+        { id: 41, title: 'Inventory - ERP', process: 'erp', x: -1920, y: 0, width: 1920, height: 1080, state: 'foreground' },
+        { id: 42, title: 'Notes', process: 'notepad', x: 0, y: 0, width: 960, height: 720, state: 'open' }
+      ],
+      screen: virtualDesktop
+    });
+    desktop.screenshot.mockResolvedValueOnce({
+      data: 'png',
+      frameId: 23,
+      width: 1280,
+      height: 360,
+      region: virtualDesktop,
+      scale: 1 / 3,
+      focused: null,
+      captureMode: 'screen',
+      windowId: null
+    });
+    const observe = desktopSurface().get('observe')!;
+    const result = await observe.handler({ what: 'desktop', max_width: 1280 });
+    expect(desktop.listWindows).toHaveBeenCalledOnce();
+    expect(desktop.screenshot).toHaveBeenCalledWith({ full: true, maxWidth: 1280 });
+    expect(result.content[0].text).toContain('Desktop (all displays) 3840x1080');
+    expect(result.content[0].text).toContain('frameId 23');
+    expect(result.content.some(item => item.type === 'image')).toBe(true);
+
+    desktop.actAndCapture.mockResolvedValueOnce({
+      completedCount: 1, routes: ['sendinput'], cursor: null, clipboard: [], screenshot: null, verification: null
+    });
+    const computer = desktopSurface({ control: true }).get('computer')!;
+    const action = await computer.handler({ actions: [{ type: 'click', x: 80, y: 40 }], frameId: 23 });
+    expect(action.isError).toBeFalsy();
+    expect(desktop.actAndCapture).toHaveBeenCalledWith(
+      [expect.objectContaining({ type: 'click', x: 80, y: 40 })],
+      expect.objectContaining({ frameId: 23 })
+    );
+  });
+
+
 });

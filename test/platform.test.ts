@@ -9,7 +9,7 @@ import {
 import { surfaceIsUseful } from '../src/main/mcp/surfaces.js';
 import { serverInstructions } from '../src/main/mcp/instructions.js';
 import { unifiedExecEnvForPlatform } from '../src/main/codex/unified-exec-constants.js';
-import { CAPABILITIES, DESKTOP_CAPABILITIES, type Capabilities } from '../src/shared/types.js';
+import { CAPABILITIES, DESKTOP_CAPABILITIES, capabilityTools, type Capabilities } from '../src/shared/types.js';
 
 const allCapabilities = (): Capabilities => ({
   browse: true,
@@ -87,6 +87,20 @@ describe('cross-platform product surface', () => {
     expect(hostPlatformInfo('linux')).toEqual({ family: 'linux', name: 'Linux', desktopAutomation: false });
     expect(desktopAutomationSupported('freebsd')).toBe(false);
     expect(capabilitiesForPlatform(allCapabilities(), 'win32')).toEqual(allCapabilities());
+  });
+
+  it('exposes full-desktop capture and computer control on Windows with separate permissions', () => {
+    const screenTools = capabilityTools('screen', 'windows');
+    const controlTools = capabilityTools('control', 'windows');
+    expect(screenTools).toContain('observe');
+    expect(screenTools).toContain('list_windows');
+    expect(screenTools).not.toContain('computer');
+    expect(controlTools).toContain('computer');
+    expect(controlTools).toContain('click');
+    expect(controlTools).not.toContain('observe');
+    expect(capabilityTools('clipboardRead', 'windows')).toEqual(['read_clipboard', 'computer']);
+    expect(capabilityTools('clipboardWrite', 'windows')).toEqual(['write_clipboard', 'computer']);
+    expect(capabilityTools('control', 'linux')).not.toContain('computer');
   });
 
   it('keeps the macOS 12.3 native-helper floor separate from the Core app floor', () => {

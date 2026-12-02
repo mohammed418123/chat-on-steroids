@@ -131,7 +131,7 @@ const DESKTOP: SurfaceDefinition = {
     'Attach existing Chrome/Edge/Brave tabs or open new tabs; inspect DOM refs, page screenshots, JavaScript, console errors and network requests; click, fill forms and navigate without foreground activation. ' +
     'Use for: listing and launching apps, taking background window screenshots, reading what is on screen, listing and finding windows, inspecting buttons, fields and other UI controls, ' +
     'clicking, typing, pressing keys, scrolling and dragging in native applications, ' +
-    'and reading the clipboard or copying and pasting text between programs.',
+    'and reading the clipboard or copying and pasting text between programs, including full-desktop and multi-monitor capture and coordinate-based input.',
   cardSummary: 'Browser and desktop apps.',
   required: false,
   tools: [...BROWSER_TOOLS, ...WINDOWS_COMPUTER_METHODS, 'read_clipboard', 'write_clipboard', 'observe', 'computer', 'linux_observe', 'linux_act', 'exec']
@@ -187,7 +187,9 @@ export function desktopToolNames(caps: Capabilities, platform: NodeJS.Platform =
     ...(caps.screen ? WINDOWS_COMPUTER_READ_METHODS : []),
     ...(caps.control ? WINDOWS_COMPUTER_INPUT_METHODS : []),
     ...(caps.clipboardRead ? ['read_clipboard'] : []),
-    ...(caps.clipboardWrite ? ['write_clipboard'] : [])
+    ...(caps.clipboardWrite ? ['write_clipboard'] : []),
+    ...(caps.screen ? ['observe'] : []),
+    ...(caps.control || caps.clipboardRead || caps.clipboardWrite ? ['computer'] : [])
   ];
 }
 

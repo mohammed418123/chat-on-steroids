@@ -187,13 +187,13 @@ export function registerMacOSDesktopTools(reg: SurfaceRegistrar): void {
         title: 'Look at the desktop',
         description:
           'Look at the desktop without touching it. With no arguments, returns the foreground window, its picture and snapshot-scoped UI controls. ' +
-          'what=windows lists windows; what=window inspects one; what=ui returns controls; wait_for waits for a title. ' +
+          'what=desktop captures the full virtual desktop across all displays; what=windows lists windows; what=window inspects one; what=ui returns controls; wait_for waits for a title. ' +
           'Pass refs to computer click_ref/set_value and screenshot frameId with pixel coordinates. ' +
           'Window capture never focuses; a labeled visible-screen fallback may be occluded.',
         inputSchema: z
           .object({
             what: z
-              .enum(['active', 'windows', 'window', 'ui'])
+              .enum(['active', 'desktop', 'windows', 'window', 'ui'])
               .optional()
               .describe('Default active: the foreground window, its screenshot and its controls.'),
             window: windowIdArg.optional().describe('Window id for what=window or what=ui.'),
@@ -226,7 +226,7 @@ export function registerMacOSDesktopTools(reg: SurfaceRegistrar): void {
             } else if (input.window !== undefined && what !== 'window' && what !== 'ui') {
               ctx.addIssue({ code: 'custom', path: ['window'], message: `window is not used with what=${what}` });
             }
-            if (input.match !== undefined && what !== 'windows' && what !== 'ui') {
+            if (input.match !== undefined && what !== 'windows' && what !== 'ui' && what !== 'desktop') {
               ctx.addIssue({ code: 'custom', path: ['match'], message: 'match is only used with what=windows or what=ui' });
             }
             if ((what === 'windows' || what === 'ui') && input.screenshot === true) {
@@ -258,6 +258,29 @@ export function registerMacOSDesktopTools(reg: SurfaceRegistrar): void {
           }
 
           const what = input.wait_for ? (input.what ?? 'window') : (input.what ?? 'active');
+
+          if (what === 'desktop') {
+            const { windows, screen } = await listWindows();
+            const needle = input.match?.toLowerCase() ?? null;
+            const matching = needle
+              ? windows.filter(w => w.title.toLowerCase().includes(needle) || w.process.toLowerCase().includes(needle))
+              : windows;
+            const limit = Math.min(MAX_WINDOW_RESULTS, Math.max(1, Math.floor(input.max_elements ?? DEFAULT_WINDOW_RESULTS)));
+            const shown = matching.slice(0, limit);
+            noteCount(shown.length);
+            const lines = [`Desktop (all displays) ${screen.width}x${screen.height}`, `windows: ${shown.length}/${matching.length} shown`];
+            if (shown.length === 0) lines.push(needle ? `No visible windows match ${JSON.stringify(input.match)}.` : 'No visible application windows.');
+            else lines.push(...shown.map(w => `${w.id}  ${w.process}  ${w.x},${w.y}  ${w.width}x${w.height}  ${w.state}  ${w.title}`));
+            if (shown.length < matching.length) lines.push(`… showing ${shown.length} of ${matching.length} matching windows; narrow match or raise max_elements`);
+            if (input.screenshot !== false) {
+              const shot = await screenshot({ full: true, ...(input.max_width === undefined ? {} : { maxWidth: input.max_width }) });
+              lines.push(`frame: ${shot.frameId}  ${shot.width}x${shot.height} — pass frameId ${shot.frameId} with coordinates from this full-desktop image`);
+              logInfo(`tool observe desktop (${shown.length}/${matching.length} windows, all displays)`);
+              return desktopImageResult(prefix(waited, lines.join('\n')), shot.data);
+            }
+            logInfo(`tool observe desktop windows (${shown.length}/${matching.length}, screenshot omitted)`);
+            return ok(prefix(waited, lines.join('\n')));
+          }
 
           if (what === 'windows') {
             const { windows, screen } = await listWindows();

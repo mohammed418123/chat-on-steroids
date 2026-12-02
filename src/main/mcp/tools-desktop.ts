@@ -13,7 +13,9 @@ export function registerDesktopTools(reg: SurfaceRegistrar): void {
   if (desktopAutomationSupported()) {
     // The browser tools keep their own identity rules; screen, mouse and keyboard need a known chat.
     const desktop = guardDesktopTools(reg);
+    // Windows keeps its Window2 app/window API and also exposes the shared full-desktop
+    // observe/computer tools. Both use the same native execution owner and permissions.
     if (process.platform === 'win32') registerWindowsDesktopTools(desktop);
-    else registerMacOSDesktopTools(desktop);
+    registerMacOSDesktopTools(desktop);
   }
 }
