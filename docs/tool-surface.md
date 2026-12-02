@@ -314,3 +314,9 @@ coverage in `test/codex-view-image-parity.test.ts`.
 When changing the public tool surface, update the implementation, the surface declarations,
 the tests and this document together. Do not add a permanently exposed tool for a workflow
 that can be expressed safely through the existing primitives.
+
+### Windows desktop and browser verification
+
+Use `observe` with `what: desktop` to list the current monitor rectangles and capture the virtual desktop. The returned frame identity binds pointer input to the captured monitor layout. If the arrangement changes, acquire a fresh frame before continuing. Active-window-only screenshot privacy remains available.
+
+Use the companion browser tools for authorized tab input, and the desktop tools for ordinary Windows application UI. Browser requests not yet dispatched are retired on extension permission loss or wake failure; an already dispatched request can still report its result, and unconfirmed operations must be inspected before retrying.

@@ -35,6 +35,11 @@ export class BrowserControlBroker {
     for (const [id, client] of this.clients) if (Date.now() - client.seen >= BROWSER_LIMITS.presenceMs) this.clients.delete(id);
     if (!this.clients.has(browserId) && this.clients.size >= BROWSER_LIMITS.clients) throw new Error('Too many browser connections');
     this.clients.set(browserId, { name: name.slice(0, 80), seen: Date.now(), enabled, host: browserHost(host) });
+    // Permission loss is authoritative even for a request waiting on an async claim.
+    // A claimed action may already have run: retain its result channel, but deny further input checks.
+    if (!enabled) for (const p of this.pending.values()) {
+      if (p.browserId === browserId && !p.claimed) p.finish({ error: 'BROWSER_EXTENSION_PERMISSION: extension permission was revoked before dispatch.' });
+    }
     return { epoch: this.epoch, requests: enabled ? [...this.pending].filter(([, p]) => p.browserId === browserId && !p.claimed && !p.claiming)
       .map(([id]) => id) : [] };
   }
@@ -42,11 +47,11 @@ export class BrowserControlBroker {
   async claim(browserId: string, id: string, epoch: string,
     ownerProofs: ReadonlyArray<{ owner: string; sessionId: string }> = []): Promise<BrowserCommand | null> {
     const p = this.pending.get(id);
-    if (!p || p.browserId !== browserId || epoch !== this.epoch || p.claimed || p.claiming) return null;
+    if (!p || p.browserId !== browserId || epoch !== this.epoch || p.claimed || p.claiming || !this.clients.get(browserId)?.enabled) return null;
     p.claiming = true;
     const allowed = await p.allowed().catch(() => false);
     // Async policy reads cannot revive an expired/retired request.
-    if (this.pending.get(id) !== p || p.command.expiresAt <= Date.now()) return null;
+    if (this.pending.get(id) !== p || p.command.expiresAt <= Date.now() || !this.clients.get(browserId)?.enabled) return null;
     if (!allowed) { p.finish({ error: 'BROWSER_PERMISSION_REVOKED: request was not dispatched.' }); return null; }
     // Only the bridge supplies these proofs from the canonical request index. A browser's
     // held-owner hints never authorize another session or the legacy anonymous principal.
@@ -69,9 +74,9 @@ export class BrowserControlBroker {
 
   async check(browserId: string, id: string, epoch: string): Promise<boolean> {
     const p = this.pending.get(id);
-    if (!p || p.browserId !== browserId || epoch !== this.epoch || !p.claimed) return false;
+    if (!p || p.browserId !== browserId || epoch !== this.epoch || !p.claimed || !this.clients.get(browserId)?.enabled) return false;
     const allowed = await p.allowed().catch(() => false);
-    return allowed && this.pending.get(id) === p && p.command.expiresAt > Date.now();
+    return allowed && this.pending.get(id) === p && p.command.expiresAt > Date.now() && this.clients.get(browserId)?.enabled === true;
   }
 
   async execute(tool: BrowserTool, input: Record<string, unknown>, owner: string, conversationId: string | null,
@@ -110,7 +115,10 @@ export class BrowserControlBroker {
         resolve(result);
       } };
       this.pending.set(id, p);
-      this.wake();
+      try { this.wake(); } catch {
+        // The command was never claimed. Retire it rather than leaving a delayed input behind.
+        p.finish({ error: 'BROWSER_NOT_DISPATCHED: failed to wake the companion extension. List browsers and reconnect if needed.' });
+      }
     });
     // A tab list says which browser answered, whether or not others are connected. The broker states it from
     // its own record of the poll, so the extension's reply cannot name another browser.

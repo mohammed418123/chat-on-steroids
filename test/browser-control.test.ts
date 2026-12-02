@@ -62,6 +62,40 @@ describe('browser RPC custody', () => {
     broker.result(browser,request!,epoch,{error:'revoked'}); await work;
   });
 
+  it('retires a queued or claiming request when the extension loses permission', async () => {
+    const {broker,epoch} = setup();
+    let allow!: (value: boolean) => void;
+    const work = broker.execute('browser_tabs',{action:'new'},'A',null,() => new Promise(resolve => {allow = resolve;}));
+    const [request] = broker.poll(browser,'Chrome',true).requests;
+    const claim = broker.claim(browser,request!,epoch);
+    expect(broker.poll(browser,'Chrome',false).requests).toEqual([]);
+    expect(await work).toMatchObject({error:expect.stringContaining('BROWSER_EXTENSION_PERMISSION')});
+    allow(true);
+    expect(await claim).toBeNull();
+    expect(broker.poll(browser,'Chrome',true).requests).toEqual([]);
+  });
+
+  it('denies additional input after extension permission loss but accepts the original result', async () => {
+    const {broker,epoch} = setup();
+    const work = broker.execute('browser_action',{tabId:`${browser}:3`,action:'click'},'A',null,async () => true);
+    const [request] = broker.poll(browser,'Chrome',true).requests;
+    expect(await broker.claim(browser,request!,epoch)).not.toBeNull();
+    expect(await broker.check(browser,request!,epoch)).toBe(true);
+    broker.poll(browser,'Chrome',false);
+    expect(await broker.check(browser,request!,epoch)).toBe(false);
+    expect(broker.result(browser,request!,epoch,{value:{accepted:true}})).toBe(true);
+    expect(await work).toEqual({value:{accepted:true}});
+  });
+
+  it('retires a request when the browser wake signal fails, without later dispatch', async () => {
+    const broker = new BrowserControlBroker(() => {throw new Error('wake failed');});
+    brokers.push(broker);
+    broker.poll(browser,'Chrome',true);
+    const result = await broker.execute('browser_tabs',{action:'new'},'A',null,async () => true);
+    expect(result).toMatchObject({error:expect.stringContaining('BROWSER_NOT_DISPATCHED')});
+    expect(broker.poll(browser,'Chrome',true).requests).toEqual([]);
+  });
+
   it('distinguishes timeout before dispatch from an unconfirmed action without replay', async () => {
     vi.useFakeTimers(); const {broker,epoch} = setup();
     const first = broker.execute('browser_tabs',{action:'new'},'A',null,async () => true);
