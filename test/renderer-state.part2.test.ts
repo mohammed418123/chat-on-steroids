@@ -194,9 +194,9 @@ it('shows the current host Desktop tools without rebuilding permission controls 
   const doc = mounted.window.document;
   const names = () => Array.from(doc.querySelectorAll('[data-group="desktop"] .tool-names code'), node => node.textContent);
   const control = doc.querySelector<HTMLInputElement>('[data-cap="control"]')!;
-  const windowsNames = [...BROWSER_READ_TOOLS, 'list_windows', 'get_window', 'list_apps', 'get_window_state', ...BROWSER_WRITE_TOOLS,
+  const windowsNames = [...BROWSER_READ_TOOLS, 'list_windows', 'get_window', 'list_apps', 'get_window_state', 'observe', ...BROWSER_WRITE_TOOLS,
     'launch_app', 'click', 'press_key', 'type_text', 'scroll', 'set_value', 'drag',
-    'perform_secondary_action', 'activate_window', 'read_clipboard', 'write_clipboard', 'observe', 'computer', 'exec'];
+    'perform_secondary_action', 'activate_window', 'computer', 'read_clipboard', 'write_clipboard', 'exec'];
   expect(names()).toEqual(windowsNames);
   mounted.push({ ...mounted.state, platform: { family: 'macos', name: 'macOS', desktopAutomation: true } });
   expect(names()).toEqual([...BROWSER_READ_TOOLS, 'observe', ...BROWSER_WRITE_TOOLS, 'computer', 'exec']);
@@ -226,7 +226,7 @@ it('shows Privacy on every platform with the secrets shield on by default, and s
   // A config from before the shield has no field: it shows on.
   expect(mounted.state.config.ui.secretsShield).toBeUndefined();
   expect(shield.checked).toBe(true);
-  expect(doc.getElementById('privacyScreenshotsSetting')!.hidden).toBe(true);
+  expect(doc.getElementById('privacyScreenshotsSetting')!.hidden).toBe(false);
   shield.checked = false;
   shield.dispatchEvent(new mounted.window.Event('change', { bubbles: true }));
   await waitFor(() => expect(mounted.calls.at(-1)?.ui.secretsShield).toBe(false));
