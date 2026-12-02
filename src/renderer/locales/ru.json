@@ -2270,6 +2270,7 @@
   "When the app reuses a quiet chat's tab for a new chat, that chat keeps its automatic recovery.": "Когда приложение использует вкладку тихого чата для нового чата, этот чат сохраняет автоматическое восстановление.",
   "Stopped. ChatGPT no longer shows this turn running.": "Остановлено. ChatGPT больше не показывает этот ход как выполняющийся.",
   "Review a change for correctness, safety and clarity before it is merged, and report only findings that matter.": "Проверяйте изменение перед слиянием на корректность, безопасность и понятность и сообщайте только о важных замечаниях.",
+  "Superpowers-inspired planning, test-first development, diagnosis, checkpoints and evidence-based review for multi-step tasks.": "Вдохновлённые Superpowers планирование, разработка через тестирование, диагностика, контрольные точки и проверка на основе фактов для многоэтапных задач.",
   "Find the root cause of a bug with evidence before changing code, then fix it with a test that proves it.": "Находите первопричину ошибки на основе фактов, прежде чем менять код, а затем исправляйте её вместе с тестом, который это доказывает.",
   "Fix a bug by first writing a test that reproduces it, then making the smallest change that turns it green.": "Исправляйте ошибку так: сначала тест, который её воспроизводит, затем минимальное изменение, после которого тест проходит.",
   "Write clear commit messages and pull request descriptions that explain what changed and why.": "Пишите понятные сообщения коммитов и описания pull request, которые объясняют, что изменилось и почему.",

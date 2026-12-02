@@ -2233,6 +2233,7 @@
   "When the app reuses a quiet chat's tab for a new chat, that chat keeps its automatic recovery.": "Quando a app reutiliza o separador de uma conversa inativa para uma conversa nova, essa conversa mantém a recuperação automática.",
   "Stopped. ChatGPT no longer shows this turn running.": "Parado. O ChatGPT já não mostra este turno em curso.",
   "Review a change for correctness, safety and clarity before it is merged, and report only findings that matter.": "Rever uma alteração antes do merge quanto a correção, segurança e clareza, e indicar só o que importa.",
+  "Superpowers-inspired planning, test-first development, diagnosis, checkpoints and evidence-based review for multi-step tasks.": "Planeamento, desenvolvimento orientado por testes, diagnóstico, pontos de controlo e revisão baseada em evidências, inspirados no Superpowers para tarefas com várias etapas.",
   "Find the root cause of a bug with evidence before changing code, then fix it with a test that proves it.": "Encontrar a causa raiz de um erro com provas antes de alterar o código e corrigi-lo com um teste que o comprove.",
   "Fix a bug by first writing a test that reproduces it, then making the smallest change that turns it green.": "Corrigir um erro escrevendo primeiro um teste que o reproduza e depois fazendo a menor alteração que o põe a verde.",
   "Write clear commit messages and pull request descriptions that explain what changed and why.": "Escrever mensagens de commit e descrições de pull request claras, que expliquem o que mudou e porquê.",

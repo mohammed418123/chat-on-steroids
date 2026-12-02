@@ -2198,6 +2198,7 @@
   "When the app reuses a quiet chat's tab for a new chat, that chat keeps its automatic recovery.": "Uygulama sessiz bir sohbetin sekmesini yeni bir sohbet için kullandığında, o sohbetin otomatik kurtarması açık kalır.",
   "Stopped. ChatGPT no longer shows this turn running.": "Durduruldu. ChatGPT bu turu artık çalışıyor olarak göstermiyor.",
   "Review a change for correctness, safety and clarity before it is merged, and report only findings that matter.": "Bir değişikliği birleştirmeden önce doğruluk, güvenlik ve anlaşılırlık açısından inceleyin ve yalnızca önemli bulguları bildirin.",
+  "Superpowers-inspired planning, test-first development, diagnosis, checkpoints and evidence-based review for multi-step tasks.": "Çok adımlı görevler için Superpowers yaklaşımından esinlenen planlama, test odaklı geliştirme, teşhis, kontrol noktaları ve kanıta dayalı inceleme.",
   "Find the root cause of a bug with evidence before changing code, then fix it with a test that proves it.": "Kodu değiştirmeden önce bir hatanın kök nedenini kanıtla bulun, sonra onu kanıtlayan bir testle düzeltin.",
   "Fix a bug by first writing a test that reproduces it, then making the smallest change that turns it green.": "Bir hatayı önce onu yeniden üreten bir test yazarak, sonra testi geçiren en küçük değişikliği yaparak düzeltin.",
   "Write clear commit messages and pull request descriptions that explain what changed and why.": "Neyin neden değiştiğini açıklayan net commit mesajları ve pull request açıklamaları yazın.",
