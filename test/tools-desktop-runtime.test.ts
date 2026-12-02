@@ -225,7 +225,7 @@ describe('Desktop observe runtime contract', () => {
     expect(desktop.screenshot).toHaveBeenCalledWith({ full: true, maxWidth: 1280 });
     expect(result.content[0].text).toContain('Desktop (all displays) 3840x1080');
     expect(result.content[0].text).toContain('frameId 23');
-    expect(result.content.some(item => item.type === 'image')).toBe(true);
+    expect(result.content.some((item: { type?: string }) => item.type === 'image')).toBe(true);
 
     desktop.actAndCapture.mockResolvedValueOnce({
       completedCount: 1, routes: ['sendinput'], cursor: null, clipboard: [], screenshot: null, verification: null
