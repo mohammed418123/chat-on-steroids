@@ -212,7 +212,7 @@ describe('Desktop observe runtime contract', () => {
     const observe = desktopSurface({}, true).get('observe')!;
     const result = await observe.handler({ what: 'desktop' });
     expect(desktop.activeWindow).toHaveBeenCalledOnce();
-    expect(desktop.screenshot).toHaveBeenCalledWith(expect.objectContaining({ id: 41 }));
+    expect(desktop.screenshot).toHaveBeenCalledWith(expect.objectContaining({ window: 41 }));
     expect(result.content[0].text).toContain('active-window-only privacy setting');
     expect(result.content.some((item: { type?: string }) => item.type === 'image')).toBe(true);
   });

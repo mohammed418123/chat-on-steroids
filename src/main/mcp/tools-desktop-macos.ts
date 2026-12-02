@@ -280,7 +280,7 @@ export function registerMacOSDesktopTools(reg: SurfaceRegistrar): void {
                   logInfo(`tool observe desktop (${shown.length}/${matching.length} windows, privacy-limited; no foreground window)`);
                   return ok(prefix(waited, lines.join('\n')));
                 }
-                const shot = await screenshot({ id: active.id, ...(input.max_width === undefined ? {} : { maxWidth: input.max_width }) });
+                const shot = await screenshot({ window: active.id, ...(input.max_width === undefined ? {} : { maxWidth: input.max_width }) });
                 lines.push(`screenshot scope: active window ${active.id} (${active.title}) — active-window-only privacy setting`);
                 lines.push(`frame: ${shot.frameId}  ${shot.width}x${shot.height} — pass frameId ${shot.frameId} with coordinates from this active-window image`);
                 logInfo(`tool observe desktop (${shown.length}/${matching.length} windows, active-window privacy)`);
